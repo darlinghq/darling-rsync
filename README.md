@@ -2,7 +2,14 @@
 
 ## Upstream URL
 
-https://github.com/apple-oss-distributions/rsync/tree/rsync-55
+https://github.com/apple-oss-distributions/rsync/tree/rsync-184
+
+The `rsync/` directory tracks Apple's tree. Four files are deliberately kept at
+their older revision, because the newer versions describe or serve Apple's
+openrsync, which Darling does not build: `rsync/clientserver.c` (the iOS-only
+`password_enabled()` gate, compiled out here), `rsync/rsync.1` (the
+openrsync/`CHOSEN_RSYNC` documentation), `rsync.plist` (rewritten to describe
+openrsync) and `rsync.txt` (replaced with openrsync's ISC licence text).
 
 ## Updating Source
 

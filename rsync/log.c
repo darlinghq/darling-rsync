@@ -332,7 +332,11 @@ void rwrite(enum logcode code, char *buf, int len)
 
 /* This is the rsync debugging function. Call it with FINFO, FERROR or
  * FLOG. */
+#ifdef __APPLE__
+void (rprintf)(enum logcode code, const char *format, ...)
+#else
 void rprintf(enum logcode code, const char *format, ...)
+#endif
 {
 	va_list ap;
 	char buf[BIGPATHBUFLEN];
@@ -379,7 +383,11 @@ void rprintf(enum logcode code, const char *format, ...)
  *
  * Note that since strerror might involve dynamically loading a
  * message catalog we need to call it once before chroot-ing. */
+#ifdef __APPLE__
+void (rsyserr)(enum logcode code, int errcode, const char *format, ...)
+#else
 void rsyserr(enum logcode code, int errcode, const char *format, ...)
+#endif
 {
 	va_list ap;
 	char buf[BIGPATHBUFLEN];
@@ -463,13 +471,13 @@ static void log_formatted(enum logcode code, char *format, char *op,
 			break;
 		case 'l':
 			strlcat(fmt, ".0f", sizeof fmt);
-			snprintf(buf2, sizeof buf2, fmt,
+			snprintf(buf2, sizeof buf2, fmtcheck(fmt, "%f"),
 				 (double)file->length);
 			n = buf2;
 			break;
 		case 'U':
 			strlcat(fmt, "ld", sizeof fmt);
-			snprintf(buf2, sizeof buf2, fmt,
+			snprintf(buf2, sizeof buf2, fmtcheck(fmt, "%ld"),
 				 (long)file->uid);
 			n = buf2;
 			break;
@@ -478,14 +486,14 @@ static void log_formatted(enum logcode code, char *format, char *op,
 				n = "DEFAULT";
 			else {
 				strlcat(fmt, "ld", sizeof fmt);
-				snprintf(buf2, sizeof buf2, fmt,
+				snprintf(buf2, sizeof buf2, fmtcheck(fmt, "%ld"),
 					 (long)file->gid);
 				n = buf2;
 			}
 			break;
 		case 'p':
 			strlcat(fmt, "ld", sizeof fmt);
-			snprintf(buf2, sizeof buf2, fmt,
+			snprintf(buf2, sizeof buf2, fmtcheck(fmt, "%ld"),
 				 (long)getpid());
 			n = buf2;
 			break;
@@ -546,7 +554,7 @@ static void log_formatted(enum logcode code, char *format, char *op,
 				strlcpy(buf2, "    ", sizeof buf2);
 			}
 			strlcat(fmt, "s", sizeof fmt);
-			snprintf(buf2 + 4, sizeof buf2 - 4, fmt, n);
+			snprintf(buf2 + 4, sizeof buf2 - 4, fmtcheck(fmt, "%s"), n);
 			n = buf2;
 			break;
 		case 'm':
@@ -570,7 +578,7 @@ static void log_formatted(enum logcode code, char *format, char *op,
 					initial_stats->total_read;
 			}
 			strlcat(fmt, ".0f", sizeof fmt);
-			snprintf(buf2, sizeof buf2, fmt, (double)b);
+			snprintf(buf2, sizeof buf2, fmtcheck(fmt, "%f"), (double)b);
 			n = buf2;
 			break;
 		case 'c':
@@ -582,7 +590,7 @@ static void log_formatted(enum logcode code, char *format, char *op,
 					initial_stats->total_read;
 			}
 			strlcat(fmt, ".0f", sizeof fmt);
-			snprintf(buf2, sizeof buf2, fmt, (double)b);
+			snprintf(buf2, sizeof buf2, fmtcheck(fmt, "%f"), (double)b);
 			n = buf2;
 			break;
 		case 'i':
@@ -634,7 +642,7 @@ static void log_formatted(enum logcode code, char *format, char *op,
 			continue;
 		if (n != buf2 && fmt[1]) {
 			strlcat(fmt, "s", sizeof fmt);
-			snprintf(buf2, sizeof buf2, fmt, n);
+			snprintf(buf2, sizeof buf2, fmtcheck(fmt, "%s"), n);
 			n = buf2;
 		}
 		len = strlen(n);
@@ -775,6 +783,11 @@ void log_exit(int code, const char *file, int line)
 		if (code == RERR_VANISHED) {
 			rprintf(FINFO, "rsync warning: %s (code %d) at %s(%d) [%s=%s]\n",
 				name, code, file, line, who_am_i(), RSYNC_VERSION);
+#ifdef __APPLE__
+		} else if (code == RERR_SIGNAL || code == RERR_SIGNAL1) {
+			(rprintf)(FERROR, "rsync error: %s (code %d) at %s(%d) [%s=%s]\n",
+				name, code, file, line, who_am_i(), RSYNC_VERSION);
+#endif
 		} else {
 			rprintf(FERROR, "rsync error: %s (code %d) at %s(%d) [%s=%s]\n",
 				name, code, file, line, who_am_i(), RSYNC_VERSION);
